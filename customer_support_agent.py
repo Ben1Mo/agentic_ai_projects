@@ -41,3 +41,28 @@ def call_model(state):
 
     return {"messages": out}
     
+
+    # -- 3) Wire it all up in a StateGraph
+def construct_graph():
+    g = StateGraph({"order": None, "messages": []})
+    g.add_node("assistant", call_model)
+    g.set_entry_point("assistant")
+    g.add_edge("assistant", END)
+    return g.compile()
+
+
+graph = construct_graph()
+
+
+if __name__ == "__main__":
+
+    example_order = {"order_id": "A12345"}
+    convo = [HumanMessage(content="Please cancel my order A12345.")]
+    result = graph.invoke({"order": example_order, "messages": convo})
+    for msg in result["messages"]:
+        print(f"{msg.type}: {msg.content}")
+
+    assert any("cancel_order" in str(m.content) for m in result["messages"]), "Cancel order tool not called"
+    assert any("cancel" in str(m.content) for m in result["messages"]), "Confirmation message missing"
+    
+    print("Agent passed minimal evaluation.")
